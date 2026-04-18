@@ -1,0 +1,47 @@
+RAG System — Framework Mapping
+==============================
+This system was built from scratch using local tools (Ollama, FAISS,
+sentence-transformers). The architecture maps directly onto the following
+production frameworks. No installation of these frameworks is required.
+
+──────────────────────────────────────────────────────────────────────────────
+1. CrewAI  →  Current multi-agent system (agents.py)
+──────────────────────────────────────────────────────────────────────────────
+CrewAI concept       │ This system equivalent
+─────────────────────┼───────────────────────────────────────────────────────
+Crew                 │ agent_pipeline() — orchestrates all 8 agents
+Agent                │ query_refiner_agent, reader_agent, reviewer_agent, ...
+Task                 │ Each agent function is a discrete task with one output
+Role / Goal          │ Defined in each agent's prompt string
+Shared memory        │ shared_state dict — stores all intermediate outputs
+
+──────────────────────────────────────────────────────────────────────────────
+2. LangGraph  →  Pipeline is a Directed Acyclic Graph (DAG)
+──────────────────────────────────────────────────────────────────────────────
+LangGraph concept    │ This system equivalent
+─────────────────────┼───────────────────────────────────────────────────────
+StateGraph           │ agent_pipeline() with shared_state dict
+Node                 │ Each agent function (8 nodes)
+Edge                 │ Sequential calls: Agent N output → Agent N+1 input
+Conditional edge     │ Fallback check: if not final → use critique
+State                │ shared_state dict passed implicitly through pipeline
+
+──────────────────────────────────────────────────────────────────────────────
+3. AutoGen  →  Agents communicate sequentially
+──────────────────────────────────────────────────────────────────────────────
+AutoGen concept      │ This system equivalent
+─────────────────────┼───────────────────────────────────────────────────────
+AssistantAgent       │ reader_agent, analyzer_agent, explainer_agent
+UserProxyAgent       │ critic_agent, reviewer_agent (verify/correct)
+GroupChat            │ agent_pipeline() — manages turn-taking
+Message              │ Return value of each agent function
+Broadcast            │ broadcast_message() — equivalent to group message
+
+──────────────────────────────────────────────────────────────────────────────
+4. Design Patterns mapped in agents.py
+──────────────────────────────────────────────────────────────────────────────
+Pattern              │ Agents
+─────────────────────┼───────────────────────────────────────────────────────
+ReAct                │ Agent 4 (Reader), Agent 5 (Analyzer)
+Plan & Execute       │ Agent 1 (Query Refiner) = Plan, Agent 2 (Retriever) = Execute
+Reflection           │ Agent 6 (Reviewer), Agent 7 (Critic)
